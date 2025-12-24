@@ -1,0 +1,49 @@
+Notes for Programming Assignment 5:
+
+Goal: Extend the PA4 Spider game to support undo of the most recent
+successful deal or move (including all automatic flips and completed
+suits) while preserving PA3/PA4 style, invariants, and separation
+between Spider (controller) and Board (game state).
+
+Files:
+Card - unchanged for PA5.
+
+Deck - still owns the shuffled card array and nextIndex; added
+putBackOnTop(const Card&) so Board can restore cards to the stock
+in strict LIFO order when undoing a deal, leaving deal() and
+remaining() semantics unchanged.
+
+Pile - still uses downCards + upCards and revealOne() /
+moveTopVisiblesTo(); added hideOne() as the inverse of revealOne()
+and popTopVisible() to remove and return the top visible card so
+Board can undo flips and deals without poking at internal vectors.
+
+Board - still owns tableau, stock, and foundation; now maintains an
+undoStack of UndoFrame objects, each recording a vector of primitive
+operations (MoveRun, DealCardToColumn, RevealTopCard,
+MoveSuitToFoundation) for one successful D or M; moveCards() and
+dealRow() now build an UndoFrame around the user action, call
+applyAutomaticActions(UndoFrame&) which records flips and suit
+removals as it mutates the board, then push the frame; added
+undoLastAction() which pops the last frame and walks its operations
+in reverse, calling undoPrimitive() to invert each change, also added
+tableauIndexFor(const Pile&) using a simple linear search over the
+10 tableau piles to map a Pile reference back to its index without
+undefined behavior.
+
+Spider - still owns the interactive loop and prints "Spider:"
+messages on GameError; handleCommandLine() now dispatches on a
+switch over the parsed command letter and adds case 'Z' to call
+handleUndoCommand(); handleUndoCommand() calls
+boardPtr->undoLastAction(), prints the updated board on success, and
+prints any GameError
+
+main - unchanged from PA4.
+
+tools - also unchanged.
+
+To make:
+run "make"
+
+To run:
+./spider <seed>
